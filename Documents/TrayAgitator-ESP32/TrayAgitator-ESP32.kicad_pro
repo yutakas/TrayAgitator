@@ -488,7 +488,7 @@
     "pinned_symbol_libs": []
   },
   "meta": {
-    "filename": "TrayAgitator.kicad_pro",
+    "filename": "TrayAgitator-ESP32.kicad_pro",
     "version": 3
   },
   "net_settings": {
@@ -643,17 +643,17 @@
     "subpart_id_separator": 0,
     "top_level_sheets": [
       {
-        "filename": "TrayAgitator.kicad_sch",
+        "filename": "TrayAgitator-ESP32.kicad_sch",
         "name": "",
-        "uuid": "631601f9-0ddd-4d9e-b812-709d10b45cc7"
+        "uuid": "e9f2aee9-250e-4687-98a9-86610a826ded"
       }
     ],
-    "used_designators": "R1-4,M1,BZ1,SW1-4,A1,#PWR1-5,U1-3",
+    "used_designators": "",
     "variants": []
   },
   "sheets": [
     [
-      "631601f9-0ddd-4d9e-b812-709d10b45cc7",
+      "e9f2aee9-250e-4687-98a9-86610a826ded",
       ""
     ]
   ],

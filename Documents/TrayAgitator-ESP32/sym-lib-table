@@ -1,0 +1,4 @@
+(sym_lib_table
+	(version 7)
+	(lib (name "TrayAgitator") (type "KiCad") (uri "${KIPRJMOD}/TrayAgitator.kicad_sym") (options "") (descr "TrayAgitator project symbols"))
+)
