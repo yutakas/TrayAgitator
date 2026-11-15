@@ -11,21 +11,8 @@
 
 Preferences prefs;
 
-#define PIN_1 1
-#define PIN_2 2
-#define PIN_3 3
-#define PIN_4 4
-#define PIN_5 5
-#define PIN_6 6
-#define PIN_7 7
-#define PIN_8 8
-#define PIN_9 9
-#define PIN_10 10 
-#define PIN_11 11
-#define PIN_12 12
-#define PIN_13 13
-#define PIN_14 14
-#define PIN_15 15
+#include "board_config.h"
+#include "button_edges.h"
 
 #define SETMODE_STRENGTH4      4
 #define SETMODE_HOURS          3
@@ -46,10 +33,10 @@ int currentStrengthLevel = 0;
 Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, -1);
 
 
-ezButton button_up(PIN_3);
-ezButton button_down(PIN_4);
-ezButton button_mode(PIN_5);
-ezButton button_start(PIN_6);
+ezButton button_up(PIN_BTN_UP);
+ezButton button_down(PIN_BTN_DOWN);
+ezButton button_mode(PIN_BTN_MODE);
+ezButton button_start(PIN_BTN_START);
 
 int timeCurrentRemained = 0;
 unsigned long startMillis = 0; 
@@ -76,9 +63,9 @@ void setSessionActiveFlag(bool active);
 
 
 
-#define STEPPER_STEP_PIN PIN_10
-#define STEPPER_DIRECT_PIN PIN_11
-#define STEPPER_ENABLE_PIN PIN_12
+#define STEPPER_STEP_PIN PIN_STEPPER_STEP
+#define STEPPER_DIRECT_PIN PIN_STEPPER_DIR
+#define STEPPER_ENABLE_PIN PIN_STEPPER_EN
 
 int pulseWidthMicros = 20;  // microseconds
 int stepIntervalMicros = 1000; // base interval at max strength (1ms = 1000µs)
@@ -89,7 +76,7 @@ void testStepperDirectControl() {
   int numberOfSteps = 1000;
 
   digitalWrite(STEPPER_DIRECT_PIN, HIGH);
-  digitalWrite(STEPPER_ENABLE_PIN, HIGH); 
+  digitalWrite(STEPPER_ENABLE_PIN, STEPPER_EN_ON);
 
   for(int n = 0; n < numberOfSteps; n++) {
     digitalWrite(STEPPER_STEP_PIN, HIGH);
@@ -102,7 +89,7 @@ void testStepperDirectControl() {
   }
   // digitalWrite(stepPin, HIGH);
   // delay(2000);
-  digitalWrite(STEPPER_ENABLE_PIN, LOW); 
+  digitalWrite(STEPPER_ENABLE_PIN, STEPPER_EN_OFF);
   Serial.println("End testStepperDirectControl");
 }
 
@@ -141,16 +128,18 @@ void setup() {
 
   // Initialize the LED pin as an output
   // pinMode(ledPin, OUTPUT);
+  // Driver off as early as possible. Level is set before switching to output so
+  // the pin never glitches to the "on" level.
+  digitalWrite(STEPPER_ENABLE_PIN, STEPPER_EN_OFF);
   pinMode(STEPPER_ENABLE_PIN, OUTPUT);
-  digitalWrite(STEPPER_ENABLE_PIN, LOW); 
+  digitalWrite(STEPPER_ENABLE_PIN, STEPPER_EN_OFF);
 
   // buzzzer pin
   ledcSetup(LEDC_CHANNEL_FOR_BEEP, 2000, 8); // Channel 1, 2kHz, 8-bit resolution
-  ledcAttachPin(PIN_7, LEDC_CHANNEL_FOR_BEEP); // Attach the pin to a channel
+  ledcAttachPin(PIN_BEEP, LEDC_CHANNEL_FOR_BEEP); // Attach the pin to a channel
 
-  // I2C setup
-  Wire.begin();
-  Wire.setPins(PIN_8, PIN_9);
+  // I2C setup (pins must be set before begin(); setPins() after begin() is ignored)
+  Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
 
   if(!display.begin(SSD1306_SWITCHCAPVCC, 0x3C)) { // Address 0x3D for 128x64
     Serial.println(F("SSD1306 allocation failed"));
@@ -348,7 +337,11 @@ void upadteDisplay() {
   // reads the silicon temp (warmer than ambient), accuracy ~+/-2-3 C.
   display.setTextSize(1);
   display.setCursor(0, 56);
+#if HAS_CHIP_TEMP_SENSOR
   sprintf(buffer, "Chip %.1fC", temperatureRead());
+#else
+  sprintf(buffer, "Chip temp n/a");
+#endif
   display.println(buffer);
 
   display.display();
@@ -369,13 +362,13 @@ void stepper_start() {
   stepperInRestPhase = false;
   fStepperRunning = true;
   digitalWrite(STEPPER_DIRECT_PIN, LOW);
-  digitalWrite(STEPPER_ENABLE_PIN, HIGH);
+  digitalWrite(STEPPER_ENABLE_PIN, STEPPER_EN_ON);
 }
 
 void stepper_stop() {
   fStepperRunning = false;
   stepperInRestPhase = false;
-  digitalWrite(STEPPER_ENABLE_PIN, LOW);
+  digitalWrite(STEPPER_ENABLE_PIN, STEPPER_EN_OFF);
   setSessionActiveFlag(false);  // clean stop: clear the flag after de-energizing
 }
 
@@ -389,14 +382,14 @@ void stepper_run() {
         stepperInRestPhase = false;
         stepperCycleStartMillis = millis();
         stepperLastRunMicros = micros();
-        digitalWrite(STEPPER_ENABLE_PIN, HIGH);
+        digitalWrite(STEPPER_ENABLE_PIN, STEPPER_EN_ON);
       }
     } else {
       if (elapsed >= STEPPER_RUN_MS) {
         // Run phase over, start resting
         stepperInRestPhase = true;
         stepperCycleStartMillis = millis();
-        digitalWrite(STEPPER_ENABLE_PIN, LOW);
+        digitalWrite(STEPPER_ENABLE_PIN, STEPPER_EN_OFF);
       } else {
         // Stepping
         unsigned long currentMicros = micros();
@@ -434,20 +427,30 @@ void loop() {
 
   stepper_run();
 
+  // Physical press/release edges for this pass. Wiring polarity differs per board
+  // (include/board_config.h), so use these rather than isPressed()/isReleased(),
+  // which only mean "press"/"release" for buttons wired to GND.
+  const bool startPress   = btnPressEdge(button_start, BTN_START_ACTIVE_HIGH);
+  const bool startRelease = btnReleaseEdge(button_start, BTN_START_ACTIVE_HIGH);
+  const bool modePress    = btnPressEdge(button_mode, BTN_MODE_ACTIVE_HIGH);
+  const bool modeRelease  = btnReleaseEdge(button_mode, BTN_MODE_ACTIVE_HIGH);
+  const bool upPress      = btnPressEdge(button_up, BTN_UP_ACTIVE_HIGH);
+  const bool upRelease    = btnReleaseEdge(button_up, BTN_UP_ACTIVE_HIGH);
+  const bool downPress    = btnPressEdge(button_down, BTN_DOWN_ACTIVE_HIGH);
+  const bool downRelease  = btnReleaseEdge(button_down, BTN_DOWN_ACTIVE_HIGH);
+
   // Track physical button hold state using edge events
-  // PIN_5 (mode) rests LOW: isReleased()=physical press, isPressed()=physical release
-  // PIN_6 (start) rests HIGH: isPressed()=physical press, isReleased()=physical release
   static bool startHeld = false;
   static bool modeHeld = false;
 
-  if (button_start.isPressed()) { startHeld = true; Serial.printf("[BTN] start HELD (modeHeld=%d cancelFlag=%d timer=%d)\n", modeHeld, cancelGestureHandled, fTimerRunning); fUpdateDisplay = true; }
-  if (button_start.isReleased()) { startHeld = false; Serial.printf("[BTN] start FREE (modeHeld=%d cancelFlag=%d timer=%d)\n", modeHeld, cancelGestureHandled, fTimerRunning); }
-  if (button_mode.isReleased()) { modeHeld = true; Serial.printf("[BTN] mode  HELD (startHeld=%d cancelFlag=%d timer=%d)\n", startHeld, cancelGestureHandled, fTimerRunning); }
-  if (button_mode.isPressed()) { modeHeld = false; Serial.printf("[BTN] mode  FREE (startHeld=%d cancelFlag=%d timer=%d)\n", startHeld, cancelGestureHandled, fTimerRunning); }
-  if (button_up.isReleased()) { Serial.println("[BTN] up    HELD"); fUpdateDisplay = true; }
-  if (button_up.isPressed()) { Serial.println("[BTN] up    FREE"); }
-  if (button_down.isReleased()) { Serial.println("[BTN] down  HELD"); fUpdateDisplay = true; }
-  if (button_down.isPressed()) { Serial.println("[BTN] down  FREE"); }
+  if (startPress) { startHeld = true; Serial.printf("[BTN] start HELD (modeHeld=%d cancelFlag=%d timer=%d)\n", modeHeld, cancelGestureHandled, fTimerRunning); fUpdateDisplay = true; }
+  if (startRelease) { startHeld = false; Serial.printf("[BTN] start FREE (modeHeld=%d cancelFlag=%d timer=%d)\n", modeHeld, cancelGestureHandled, fTimerRunning); }
+  if (modePress) { modeHeld = true; Serial.printf("[BTN] mode  HELD (startHeld=%d cancelFlag=%d timer=%d)\n", startHeld, cancelGestureHandled, fTimerRunning); }
+  if (modeRelease) { modeHeld = false; Serial.printf("[BTN] mode  FREE (startHeld=%d cancelFlag=%d timer=%d)\n", startHeld, cancelGestureHandled, fTimerRunning); }
+  if (upPress) { Serial.println("[BTN] up    HELD"); fUpdateDisplay = true; }
+  if (upRelease) { Serial.println("[BTN] up    FREE"); }
+  if (downPress) { Serial.println("[BTN] down  HELD"); fUpdateDisplay = true; }
+  if (downRelease) { Serial.println("[BTN] down  FREE"); }
 
   // Cancel timer: both mode + start physically held simultaneously
   if (startHeld && modeHeld) {
@@ -462,12 +465,12 @@ void loop() {
   }
   // Reset cancel flag once both buttons are physically released and no pending events
   if (cancelGestureHandled && !startHeld && !modeHeld
-      && !button_start.isReleased() && !button_mode.isPressed()) {
+      && !startRelease && !modeRelease) {
     Serial.println("[CANCEL] flag reset");
     cancelGestureHandled = false;
   }
 
-  if(button_start.isReleased() && !cancelGestureHandled) {
+  if(startRelease && !cancelGestureHandled) {
     Serial.printf("[ACTION] start toggle (timer=%d)\n", fTimerRunning);
 
     if (fTimerRunning == TIMERSTATUS_STOPPED) {
@@ -496,13 +499,13 @@ void loop() {
     fUpdateDisplay = true;
   }
 
-  if(button_up.isPressed()) {
-    Serial.println("The button_up is pressed");
+  if(upRelease) {
+    Serial.println("The button_up is released");
     fUpdateDisplay = true;
   }
 
-  if(button_up.isReleased()) {
-    Serial.println("The button_up is released");
+  if(upPress) {
+    Serial.println("The button_up is pressed");
     if (fTimerRunning == false) {
         switch (currentSetMode) {
           case SETMODE_10SEC:
@@ -533,13 +536,13 @@ void loop() {
     }
   }
 
-  if(button_down.isPressed()) {
-    Serial.println("The button_down is pressed");
+  if(downRelease) {
+    Serial.println("The button_down is released");
     fUpdateDisplay = true;
   }
 
-  if(button_down.isReleased()) {
-    Serial.println("The button_down is released");
+  if(downPress) {
+    Serial.println("The button_down is pressed");
     if (fTimerRunning == false) {
         switch (currentSetMode) {
           case SETMODE_10SEC:
@@ -569,14 +572,14 @@ void loop() {
         fUpdateDisplay = true;
     }
   }
-  if(button_mode.isPressed()) {
-    Serial.println("The button_mode is pressed");
+  if(modeRelease) {
+    Serial.println("The button_mode is released");
     fUpdateDisplay = true;
   }
 
-  if(button_mode.isReleased() && !cancelGestureHandled) {
-    Serial.println("The button_mode is released");
-    currentSetMode++;
+  if(modePress && !cancelGestureHandled) {
+    Serial.println("The button_mode is pressed");
+     currentSetMode++;
     if (currentSetMode > SETMODE_STRENGTH4) {
       currentSetMode = SETMODE_10SEC;
     }

@@ -1,6 +1,7 @@
 # TrayAgitator
 
-A timer-controlled **tray agitator** driven by an ESP32-S3 and a stepper motor.
+A timer-controlled **tray agitator** driven by an ESP32 (classic ESP32 or ESP32-S3)
+and a stepper motor.
 It runs the motor in an intermittent **2 s on / 8 s off** cycle for a set
 duration, with adjustable agitation strength, a countdown timer, an OLED UI, and
 buzzer feedback — handy for tasks like film/print development, PCB etching, or
@@ -12,7 +13,8 @@ staining where a tray needs gentle, periodic agitation.
 - **Adjustable strength** (0–4) — controls the stepper's step rate.
 - **Intermittent agitation**: the motor rotates ~2 s, then rests ~8 s, repeating
   for the whole run.
-- **OLED UI** (SSD1306 128×64) showing mode, time, strength, and chip temperature.
+- **OLED UI** (SSD1306 128×64) showing mode, time, strength, and chip temperature
+  (S3 only).
 - **DONE screen**: when the timer finishes it shows `DONE!` and counts up the
   time elapsed since it finished; press START to reset.
 - **Cancel gesture**: hold MODE + START together to stop a running timer.
@@ -23,44 +25,63 @@ staining where a tray needs gentle, periodic agitation.
 
 ## Hardware
 
-- **MCU:** Waveshare **ESP32-S3 Zero** (powered from USB-C, 5 V; 3V3 taken from its
-  3V3 pad for the OLED and driver logic).
+Two controller boards are supported; the rest of the hardware is the same.
+
+- **MCU**, one of:
+  - **ELEGOO ESP32 dev board** (ESP-WROOM-32, 30-pin, CP2102 USB-serial), powered
+    from USB; its 3V3 pin feeds the OLED and driver logic. PlatformIO env `esp32dev`.
+  - **Waveshare ESP32-S3 Zero** (the original build), powered from USB-C, 5 V; 3V3
+    taken from its 3V3 pad. PlatformIO env `esp32-s3-devkitc-1`.
 - **Stepper driver:** **A4988** (motor supply `VMOT` = 8–35 V, e.g. 12 V, with a
   100 µF cap across VMOT–GND).
 - **Motor:** bipolar 4-wire NEMA-style stepper.
 - **Display:** SSD1306 OLED, 128×64, I²C @ `0x3C`.
 - **Buzzer:** passive buzzer.
-- **Input:** 4 push buttons (`INPUT_PULLUP`, 50 ms debounce).
+- **Input:** 4 push buttons (50 ms debounce).
 
 ### Pin map
 
-| GPIO | Function        | Connects to            |
-|------|-----------------|------------------------|
-| 3    | UP button       | button → GND           |
-| 4    | DOWN button     | button → GND           |
-| 5    | MODE button     | button → GND           |
-| 6    | START button    | button → GND           |
-| 7    | Buzzer          | passive buzzer + GND   |
-| 8    | I²C SDA         | OLED SDA               |
-| 9    | I²C SCL         | OLED SCL               |
-| 10   | Stepper STEP    | A4988 STEP             |
-| 11   | Stepper DIR     | A4988 DIR              |
-| 12   | Stepper ENABLE  | A4988 EN (see note)    |
+Defined per board in
+[ESP32_Source/include/board_config.h](ESP32_Source/include/board_config.h).
 
-**Wiring notes**
+| Function        | ESP32 (`esp32dev`) | ESP32-S3 (`esp32-s3-devkitc-1`) | Connects to          |
+|-----------------|--------------------|---------------------------------|----------------------|
+| UP button       | 32                 | 3                               | push button          |
+| DOWN button     | 33                 | 4                               | push button          |
+| MODE button     | 25                 | 5                               | push button          |
+| START button    | 26                 | 6                               | push button          |
+| Buzzer          | 27                 | 7                               | passive buzzer + GND |
+| I²C SDA         | 21                 | 8                               | OLED SDA             |
+| I²C SCL         | 22                 | 9                               | OLED SCL             |
+| Stepper STEP    | 18                 | 10                              | A4988 STEP           |
+| Stepper DIR     | 19                 | 11                              | A4988 DIR            |
+| Stepper ENABLE  | 23                 | 12                              | A4988 EN (see notes) |
+
+**Wiring notes (both boards)**
 
 - All grounds must be common: ESP32 GND, A4988 logic GND, motor-supply (−), OLED,
   buzzer, and button returns.
-- The A4988 `EN` pin is active-LOW on the chip, but the firmware drives EN **HIGH
-  to run** / LOW to idle — verify your physical EN wiring/logic matches.
-- Tie A4988 `RESET` to `SLEEP`; set `MS1/MS2/MS3` for the desired microstep mode.
-- The MODE button idles LOW while the others idle HIGH (per a firmware comment) —
-  confirm that switch's normally-open/closed wiring.
 
-See [Documents/](Documents/) for the full diagrams:
-[wiring](Documents/TrayAgitator-wiring.svg),
-[schematic](Documents/TrayAgitator-schematic.svg) (KiCad source
-`TrayAgitator.kicad_sch`), and the `TrayAgitator Build Doc.docx`.
+**ESP32 board** — full KiCad project and PDF in
+[Documents/TrayAgitator-ESP32/](Documents/TrayAgitator-ESP32/):
+
+- All four buttons switch to GND (internal pull-ups, no resistors).
+- A4988 `EN` is active-LOW: the firmware drives it LOW to run, and a 10 kΩ pull-up
+  to 3V3 keeps the driver off while the ESP32 boots or is being flashed.
+- A4988 `RESET` and `SLEEP` tied to 3V3; `MS1/MS2/MS3` open (full step).
+- Check the 30-pin header order against your board's silkscreen before wiring.
+
+**ESP32-S3 board** — diagrams, KiCad source and build doc in
+[Documents/TrayAgitator-ESP32-S3/](Documents/TrayAgitator-ESP32-S3/)
+([wiring](Documents/TrayAgitator-ESP32-S3/TrayAgitator-wiring.svg),
+[schematic](Documents/TrayAgitator-ESP32-S3/TrayAgitator-schematic.svg),
+`TrayAgitator.kicad_sch`, `TrayAgitator Build Doc.docx`):
+
+- The firmware drives EN **HIGH to run** / LOW to idle on this board, but the
+  A4988 `EN` pin is active-LOW — verify your physical EN wiring/logic matches.
+- Tie A4988 `RESET` to `SLEEP`; set `MS1/MS2/MS3` for the desired microstep mode.
+- The firmware treats UP/DOWN/MODE as idling LOW and START as idling HIGH —
+  confirm the switches' wiring matches.
 
 ## Controls
 
@@ -82,27 +103,36 @@ The firmware lives in [ESP32_Source/](ESP32_Source/) and builds with
 
 ```bash
 cd ESP32_Source
-pio run            # build
-pio run -t upload  # flash over USB (serial/esptool — more reliable than JTAG)
-pio device monitor # serial monitor @ 115200
+pio run                          # build both boards
+pio run -e esp32dev -t upload    # flash the ESP32 board (-e esp32-s3-devkitc-1 for the S3)
+pio device monitor -e esp32dev   # serial monitor @ 115200
+pio test -e native               # host-side unit tests, no board needed
 ```
 
-- **Environment:** `esp32-s3-devkitc-1` (Arduino framework), used as the build
-  target for the S3 board.
+- **Environments:** `esp32dev` (classic ESP32) and `esp32-s3-devkitc-1` (S3),
+  both Arduino framework; `native` runs the unit tests in
+  [ESP32_Source/test/](ESP32_Source/test/) on your computer.
 - **Key dependencies** (auto-installed by PlatformIO): Adafruit SSD1306,
   ezButton, AccelStepper. See [ESP32_Source/platformio.ini](ESP32_Source/platformio.ini).
+- On the ESP32 board the serial monitor doesn't reset the board when it opens;
+  press the board's EN button to see the boot log.
 
-> On macOS, prefer `pio run -t upload` (serial) over JTAG programming — the
-> built-in USB-JTAG can be unreliable for flashing.
+> On macOS, prefer serial upload (`-t upload`) over JTAG programming on the S3 —
+> its built-in USB-JTAG can be unreliable for flashing.
 
 ## Project structure
 
 ```
 TrayAgitator/
-├── ESP32_Source/        # PlatformIO firmware project
-│   ├── src/main.cpp     # all firmware logic
-│   └── platformio.ini   # board / build config
-├── Documents/           # KiCad schematic, wiring/schematic SVGs, build doc
+├── ESP32_Source/                  # PlatformIO firmware project
+│   ├── src/main.cpp               # firmware logic
+│   ├── include/board_config.h     # per-board pin map and wiring polarity
+│   ├── include/button_edges.h     # press/release detection for either wiring
+│   ├── test/                      # host-side unit tests (pio test -e native)
+│   └── platformio.ini             # board / build config
+├── Documents/
+│   ├── TrayAgitator-ESP32/        # KiCad project + PDF for the ESP32 board
+│   └── TrayAgitator-ESP32-S3/     # KiCad, wiring/schematic SVGs, build doc (S3)
 └── README.md
 ```
 
@@ -111,4 +141,5 @@ TrayAgitator/
 - The current build **pauses at boot** on the reset-reason screen until a button
   is pressed — this is a debugging aid and can be removed for normal use.
 - Some warmth on the chip-temperature readout is normal (it reads the silicon die
-  temperature, above ambient).
+  temperature, above ambient). The classic ESP32 shows `n/a`: its undocumented
+  sensor reads a constant 53.3 °C with WiFi off.
