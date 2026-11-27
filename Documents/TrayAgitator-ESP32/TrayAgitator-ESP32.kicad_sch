@@ -6922,7 +6922,7 @@
 		)
 		(uuid "c87b99e7-2c49-49bc-aad2-3b605d06d9d3")
 	)
-	(text "NOTES\n1. U1 = ELEGOO ESP32 30-pin dev board, DOIT DevKit V1 layout. VERIFY the header order against the board silkscreen.\n   No footprint assigned yet: measure the row-to-row spacing first (2x PinSocket_1x15).\n2. Power: U1 from USB (5 V). U1 3V3 feeds the OLED, A4988 VDD and R1. Motor from J1 (8-35 V) -> VMOT. All grounds common.\n3. Buttons are active LOW: switch to GND, ESP32 internal pull-ups (ezButton INPUT_PULLUP). No external resistors.\n4. A4988 ~ENABLE is active LOW. R1 holds it HIGH (driver off) during boot/flashing; firmware drives GPIO23 LOW to run.\n5. ~RESET and ~SLEEP tied to 3V3 (driver always awake). MS1-MS3 open = full step (internal pull-downs).\n6. Put C1 right at the A4988 VMOT/GND pins. Set the A4988 current limit (Vref) before connecting the motor.\n7. Never plug/unplug the motor while VMOT is powered: it can destroy the A4988.\n8. Avoided ESP32 pins: 6-11 (flash), 0/2/5/12/15 (strapping), 1/3 (USB serial), 34-39 (input only, no pull-ups).\n9. BZ1 is a passive piezo driven directly by LEDC tone. A magnetic buzzer (>20 mA) needs a transistor driver.\n10. U2 pin order varies between OLED modules (GND-VCC or VCC-GND): check yours before wiring."
+	(text "NOTES\n1. U1 = ELEGOO ESP32 30-pin dev board, DOIT DevKit V1 layout. VERIFY the header order against the board silkscreen.\n   No footprint assigned yet: measure the row-to-row spacing first (2x PinSocket_1x15).\n2. Power: U1 from USB (5 V). U1 3V3 feeds the OLED, A4988 VDD and R1. Motor from J1 (8-35 V) -> VMOT. All grounds common.\n3. Buttons are active LOW: switch to GND, ESP32 internal pull-ups (ezButton INPUT_PULLUP). No external resistors.\n4. A4988 ~ENABLE is active LOW. R1 holds it HIGH (driver off) during boot/flashing; firmware drives GPIO23 LOW to run.\n5. ~RESET and ~SLEEP tied to 3V3 (driver always awake). MS1-MS3 open = full step (internal pull-downs).\n6. Put C1 right at the A4988 VMOT/GND pins. Set the A4988 current limit (Vref) before connecting the motor.\n7. Never plug/unplug the motor while VMOT is powered: it can destroy the A4988.\n8. Avoided ESP32 pins: 6-11 (flash), 0/2/5/12/15 (strapping), 1/3 (USB serial), 34-39 (input only, no pull-ups).\n9. BZ1 is a passive piezo driven directly by LEDC tone. A magnetic buzzer (>20 mA) needs a transistor driver.\n10. U2 pin order varies between OLED modules (GND-VCC or VCC-GND): check yours before wiring.\n11. Colored nets = jumper wire colors (Schematic Setup > Net Classes). White is drawn gray, yellow darker, to show on paper."
 		(exclude_from_sim no)
 		(at 20.32 147.32 0)
 		(effects
@@ -6932,6 +6932,311 @@
 			(justify left top)
 		)
 		(uuid "2eb91869-5eaa-4484-8fe9-91aba20164eb")
+	)
+	(text "Motor wiring (M1 -> J2 -> A1 A4988)"
+		(exclude_from_sim no)
+		(at 180.34 128.27 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+				(bold yes)
+			)
+			(justify left top)
+		)
+		(uuid "25bec16d-57c7-4053-8297-ddb5d2aef721")
+	)
+	(table
+		(column_count 3)
+		(border
+			(external yes)
+			(header yes)
+			(stroke
+				(width 0)
+				(type solid)
+			)
+		)
+		(separators
+			(rows yes)
+			(cols yes)
+			(stroke
+				(width 0)
+				(type solid)
+			)
+		)
+		(column_widths 15.24 13.97 10.16)
+		(row_heights 3.81 3.81 3.81 3.81 3.81)
+		(uuid "e1413e1f-2a2b-49a4-9b18-915a7eb2b7af")
+		(cells
+			(table_cell "Motor wire"
+				(exclude_from_sim no)
+				(at 180.34 132.08 0)
+				(size 15.24 3.81)
+				(margins 0.9525 0.9525 0.9525 0.9525)
+				(span 1 1)
+				(fill
+					(type none)
+				)
+				(effects
+					(font
+						(size 1.27 1.27)
+						(bold yes)
+					)
+					(justify left top)
+				)
+				(uuid "0e322de2-eea1-418d-b758-920a397d89a4")
+			)
+			(table_cell "A4988 pin"
+				(exclude_from_sim no)
+				(at 195.58 132.08 0)
+				(size 13.97 3.81)
+				(margins 0.9525 0.9525 0.9525 0.9525)
+				(span 1 1)
+				(fill
+					(type none)
+				)
+				(effects
+					(font
+						(size 1.27 1.27)
+						(bold yes)
+					)
+					(justify left top)
+				)
+				(uuid "6eecafb2-73b6-4e51-b9fd-153f4a893671")
+			)
+			(table_cell "J2 pin"
+				(exclude_from_sim no)
+				(at 209.55 132.08 0)
+				(size 10.16 3.81)
+				(margins 0.9525 0.9525 0.9525 0.9525)
+				(span 1 1)
+				(fill
+					(type none)
+				)
+				(effects
+					(font
+						(size 1.27 1.27)
+						(bold yes)
+					)
+					(justify left top)
+				)
+				(uuid "c788e092-4835-443f-a7fd-0e16b0608dec")
+			)
+			(table_cell "A+"
+				(exclude_from_sim no)
+				(at 180.34 135.89 0)
+				(size 15.24 3.81)
+				(margins 0.9525 0.9525 0.9525 0.9525)
+				(span 1 1)
+				(fill
+					(type none)
+				)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left top)
+				)
+				(uuid "5fa3c57e-2473-4011-a84d-648983d86c7f")
+			)
+			(table_cell "1A"
+				(exclude_from_sim no)
+				(at 195.58 135.89 0)
+				(size 13.97 3.81)
+				(margins 0.9525 0.9525 0.9525 0.9525)
+				(span 1 1)
+				(fill
+					(type none)
+				)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left top)
+				)
+				(uuid "7275a755-dfef-4e48-abc9-150af6006e52")
+			)
+			(table_cell "1"
+				(exclude_from_sim no)
+				(at 209.55 135.89 0)
+				(size 10.16 3.81)
+				(margins 0.9525 0.9525 0.9525 0.9525)
+				(span 1 1)
+				(fill
+					(type none)
+				)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left top)
+				)
+				(uuid "ab8ca30a-753a-411c-97e2-ccdd38f40b61")
+			)
+			(table_cell "A-"
+				(exclude_from_sim no)
+				(at 180.34 139.7 0)
+				(size 15.24 3.81)
+				(margins 0.9525 0.9525 0.9525 0.9525)
+				(span 1 1)
+				(fill
+					(type none)
+				)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left top)
+				)
+				(uuid "4a704a50-e63d-41de-9f13-434112f2bfe0")
+			)
+			(table_cell "1B"
+				(exclude_from_sim no)
+				(at 195.58 139.7 0)
+				(size 13.97 3.81)
+				(margins 0.9525 0.9525 0.9525 0.9525)
+				(span 1 1)
+				(fill
+					(type none)
+				)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left top)
+				)
+				(uuid "7c0c4a0e-e824-4be0-9b7c-5014b84ec981")
+			)
+			(table_cell "2"
+				(exclude_from_sim no)
+				(at 209.55 139.7 0)
+				(size 10.16 3.81)
+				(margins 0.9525 0.9525 0.9525 0.9525)
+				(span 1 1)
+				(fill
+					(type none)
+				)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left top)
+				)
+				(uuid "790287e0-450c-46f4-905d-04e6e36b1d82")
+			)
+			(table_cell "B+"
+				(exclude_from_sim no)
+				(at 180.34 143.51 0)
+				(size 15.24 3.81)
+				(margins 0.9525 0.9525 0.9525 0.9525)
+				(span 1 1)
+				(fill
+					(type none)
+				)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left top)
+				)
+				(uuid "2e41efd8-df90-4d78-af03-edd185dd36e7")
+			)
+			(table_cell "2A"
+				(exclude_from_sim no)
+				(at 195.58 143.51 0)
+				(size 13.97 3.81)
+				(margins 0.9525 0.9525 0.9525 0.9525)
+				(span 1 1)
+				(fill
+					(type none)
+				)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left top)
+				)
+				(uuid "f721d94e-25c2-4168-96ed-b9ca0383127e")
+			)
+			(table_cell "3"
+				(exclude_from_sim no)
+				(at 209.55 143.51 0)
+				(size 10.16 3.81)
+				(margins 0.9525 0.9525 0.9525 0.9525)
+				(span 1 1)
+				(fill
+					(type none)
+				)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left top)
+				)
+				(uuid "ce378f09-d5cc-4eaa-8748-e2c4e18a55c9")
+			)
+			(table_cell "B-"
+				(exclude_from_sim no)
+				(at 180.34 147.32 0)
+				(size 15.24 3.81)
+				(margins 0.9525 0.9525 0.9525 0.9525)
+				(span 1 1)
+				(fill
+					(type none)
+				)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left top)
+				)
+				(uuid "b218eba1-5823-4da9-8195-2c09c72a540b")
+			)
+			(table_cell "2B"
+				(exclude_from_sim no)
+				(at 195.58 147.32 0)
+				(size 13.97 3.81)
+				(margins 0.9525 0.9525 0.9525 0.9525)
+				(span 1 1)
+				(fill
+					(type none)
+				)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left top)
+				)
+				(uuid "584f5b12-5444-4a04-914d-57b9fba60ca7")
+			)
+			(table_cell "4"
+				(exclude_from_sim no)
+				(at 209.55 147.32 0)
+				(size 10.16 3.81)
+				(margins 0.9525 0.9525 0.9525 0.9525)
+				(span 1 1)
+				(fill
+					(type none)
+				)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left top)
+				)
+				(uuid "cfa7f7d2-0a6c-4c45-95ab-d287a0f6e1e2")
+			)
+		)
+	)
+	(text "Number = coil, letter = coil end.\nTurns the wrong way? Swap A+ and A- only."
+		(exclude_from_sim no)
+		(at 180.34 152.4 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "ba775605-89e2-4a0c-9880-f1ba1c65b75e")
 	)
 	(sheet_instances
 		(path "/"
